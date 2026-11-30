@@ -7,10 +7,10 @@
   <title>i</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261130">
   <script defer src="js/config.js"></script>
-  <script defer src="js/data.js?v=5b7be56"></script>
-  <script defer src="js/app.js?v=1adb506"></script>
+  <script defer src="js/data.js?v=20261130"></script>
+  <script defer src="js/app.js?v=20261130"></script>
 </head>
 <body>
   <header class="topbar">
@@ -20,7 +20,6 @@
       <button class="nav-link" data-view="audio">Audio</button>
       <button class="nav-link" data-view="video">Video</button>
     </nav>
-    <button class="selection-trigger" id="open-selection">Selection <b id="selection-count">0</b></button>
   </header>
 
   <main class="shell">
@@ -38,7 +37,7 @@
       </div>
 
       <div class="search-area">
-        <div class="search-wrap"><span>⌕</span><input id="search-input" type="search" placeholder="Search shows, productions, cast, masters…"><kbd>/</kbd></div>
+        <div class="search-wrap"><span>⌕</span><input id="search-input" type="search" placeholder="Search shows, productions, cast, masters…"></div>
         <div class="filter-row" id="search-filters">
           <button class="chip active" data-filter="all">All</button>
           <button class="chip" data-filter="audio">Audio</button>
@@ -61,6 +60,8 @@
       <div id="video-list" class="group-list"></div>
     </section>
   </main>
+
+  <button class="selection-trigger" id="open-selection">Selection <b id="selection-count">0</b></button>
 
   <dialog id="selection-dialog" class="selection-dialog">
     <div class="dialog-heading"><div></div><button class="close-button" id="close-selection" aria-label="Close">×</button></div>
