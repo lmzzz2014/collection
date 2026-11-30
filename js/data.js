@@ -52,7 +52,7 @@
     const lines = nodes.map(el => {
       const text = clean(el.innerText || el.textContent);
       const tag = el.tagName.toLowerCase();
-      return {text, tag, showHeading:tag === "h2"};
+      return {text, tag, showHeading:tag === "h2" || tag === "h3"};
     }).filter(item => item.text);
 
     const sourceLines = lines.length ? lines : clean(doc.body?.innerText || "")
@@ -61,6 +61,7 @@
     const records = [];
     let kind = "audio";
     let currentShow = "";
+    let currentConcert = "";
     let inWants = false;
 
     const isSection = value => /^(audio|videos?|concerts(?:\s*\(miscellaneous\))?)$/i.test(clean(value));
@@ -75,10 +76,15 @@
       if (/^wants$/i.test(line)) {
         inWants = true;
         currentShow = "";
+        currentConcert = "";
         continue;
       }
 
       if (item.showHeading) {
+        if (item.tag === "h3") {
+          if (currentShow === "Concert") currentConcert = line;
+          continue;
+        }
         if (/^videos?$/i.test(line)) {
           kind = "video";
           currentShow = "";
@@ -88,9 +94,11 @@
         } else if (/^concerts?(?:\s*\(miscellaneous\))?$/i.test(line)) {
           kind = "audio";
           currentShow = "Concert";
+          currentConcert = "";
           inWants = false;
         } else {
           currentShow = line;
+          currentConcert = "";
           inWants = false;
         }
         continue;
@@ -99,12 +107,14 @@
       if (/^concerts?(?:\s*\(miscellaneous\))?$/i.test(line)) {
         kind = "audio";
         currentShow = "Concert";
+        currentConcert = "";
         inWants = false;
         continue;
       }
       if (isSection(line)) {
         kind = /^videos?$/i.test(line) ? "video" : "audio";
         currentShow = "";
+        currentConcert = "";
         inWants = false;
         continue;
       }
@@ -114,7 +124,7 @@
       if (!meta) continue;
 
       const record = Object.assign(
-        {_id:"paragraph-"+i,kind,show:currentShow},
+        {_id:"paragraph-"+i,kind,show:currentShow,concertTitle:currentShow === "Concert" ? currentConcert : ""},
         meta,
         {cast:"",notes:"",mynotes:"",gift:"",nft:""}
       );
