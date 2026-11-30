@@ -28,15 +28,28 @@
     return '<div class="record-details" hidden>'+lines+(tags.length?'<div class="tags">'+tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join("")+'</div>':"")+'</div>';
   }
   function recordHTML(r) {
-    const meta=[r.production,r.date,r.master].filter(Boolean).join(" · ");
+    const title=r.concertTitle?(r.production||"Concert recording"):showName(r);
+    const meta=(r.concertTitle?[r.date,r.master]:[r.production,r.date,r.master]).filter(Boolean).join(" · ");
     const checked=selected.has(r._id)?"checked":"";
-    return '<article class="record"><div class="record-row"><input class="record-check" type="checkbox" data-select="'+esc(r._id)+'" '+checked+'><button class="record-main" data-open-record><span class="record-title">'+esc(showName(r))+'</span><span class="record-sub">'+esc(meta)+'</span></button><button class="record-open" data-open-record aria-label="Show details">⌄</button></div>'+detailHTML(r)+'</article>';
+    return '<article class="record"><div class="record-row"><input class="record-check" type="checkbox" data-select="'+esc(r._id)+'" '+checked+'><button class="record-main" data-open-record><span class="record-title">'+esc(title)+'</span><span class="record-sub">'+esc(meta)+'</span></button><button class="record-open" data-open-record aria-label="Show details">⌄</button></div>'+detailHTML(r)+'</article>';
+  }
+  function concertGroupsHTML(items) {
+    const groups = new Map();
+    items.forEach(r => {
+      const name = r.concertTitle || "Other concerts";
+      if(!groups.has(name)) groups.set(name,[]);
+      groups.get(name).push(r);
+    });
+    return [...groups.entries()].map(([name,rows])=>
+      '<section class="concert-group"><div class="concert-head"><button class="concert-toggle" data-toggle-concert>'+esc(name)+'</button><span class="concert-count">'+rows.length+'</span></div><div class="concert-body" hidden>'+rows.map(recordHTML).join("")+'</div></section>'
+    ).join("");
   }
   function listHTML(list) {
     if(!list.length) return '<div class="empty">No recordings found.</div>';
     return groupByTitle(list).map(([title,items])=>{
       const kind = isVideo(items[0]) ? "video" : "audio";
-      return '<section class="group"><div class="group-head"><button class="group-toggle" data-toggle-group>'+esc(title)+'</button><span class="group-count">'+items.length+'</span><button class="group-select" data-expand-group>V</button><button class="group-select" data-select-group="'+esc(title)+'" data-group-kind="'+kind+'">Select show</button><span class="group-chevron">⌄</span></div><div class="group-body" hidden>'+items.map(recordHTML).join("")+'</div></section>';
+      const content = title === "Concert" ? concertGroupsHTML(items) : items.map(recordHTML).join("");
+      return '<section class="group"><div class="group-head"><button class="group-toggle" data-toggle-group>'+esc(title)+'</button><span class="group-count">'+items.length+'</span><button class="group-select" data-select-group="'+esc(title)+'" data-group-kind="'+kind+'">Select show</button></div><div class="group-body" hidden>'+content+'</div></section>';
     }).join("");
   }
   function updateCounts() {
@@ -109,15 +122,15 @@
     if(event.target.closest("#open-selection")){$("#selection-dialog").showModal();updateSelection();return;}
     if(event.target.closest("#close-selection")){$("#selection-dialog").close();return;}
     const remove=event.target.closest("[data-remove]");if(remove){selected.delete(remove.dataset.remove);updateSelection();return;}
-    const expandGroup=event.target.closest("[data-expand-group]");if(expandGroup){const section=expandGroup.closest(".group");const body=section.querySelector(".group-body");const details=[...section.querySelectorAll(".record-details")];const open=details.some(item=>item.hidden);body.hidden=false;section.classList.add("open");details.forEach(item=>item.hidden=!open);return;}
-    const group=event.target.closest("[data-toggle-group]");if(group){const body=group.closest(".group").querySelector(".group-body");body.hidden=!body.hidden;group.closest(".group").classList.toggle("open",!body.hidden);return;}
+    const concert=event.target.closest("[data-toggle-concert]");if(concert){const section=concert.closest(".concert-group");const body=section.querySelector(".concert-body");body.hidden=!body.hidden;section.classList.toggle("open",!body.hidden);return;}
+    const group=event.target.closest("[data-toggle-group]");if(group){const section=group.closest(".group");const body=section.querySelector(".group-body");body.hidden=!body.hidden;section.classList.toggle("open",!body.hidden);return;}
     const recordButton=event.target.closest("[data-open-record]");if(recordButton){const details=recordButton.closest(".record").querySelector(".record-details");details.hidden=!details.hidden;return;}
     const expand=event.target.closest("[data-expand]");
     if(expand){
       const roots=expand.dataset.expand==="all"?["#audio-list","#video-list"]:[expand.dataset.expand==="audio"?"#audio-list":"#video-list"];
-      const bodies=roots.flatMap(root=>$$(root+" .group-body"));
+      const bodies=roots.flatMap(root=>$(root+" .group-body, "+root+" .concert-body"));
       const open=bodies.some(b=>b.hidden);
-      bodies.forEach(b=>{b.hidden=!open;b.closest(".group").classList.toggle("open",open);});
+      bodies.forEach(b=>{b.hidden=!open;b.closest(".group, .concert-group").classList.toggle("open",open);});
       expand.textContent=open?(expand.dataset.expand==="all"?"Collapse all":"Collapse all groups"):(expand.dataset.expand==="all"?"Expand all":"Expand all groups");
       return;
     }
