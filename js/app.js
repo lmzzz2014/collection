@@ -10,7 +10,7 @@
     return !!text && !/^(false|no|none|n)$/i.test(text);
   };
   const isVideo = r => r.kind === "video";
-  const showName = r => r.show || "Untitled recording";
+  const showName = r => r.concertTitle || r.show || "Untitled recording";
   const searchable = r => Object.values(r).join(" ").toLowerCase();
   function status(message, state="") { const el=$("#source-status"); el.className="source-status "+state; el.innerHTML="<i></i>"+esc(message); }
   function groupByTitle(list) {
@@ -48,7 +48,7 @@
     if(!list.length) return '<div class="empty">No recordings found.</div>';
     return groupByTitle(list).map(([title,items])=>{
       const kind = isVideo(items[0]) ? "video" : "audio";
-      const content = title === "Concert" ? concertGroupsHTML(items) : items.map(recordHTML).join("");
+      const content = items.map(recordHTML).join("");
       return '<section class="group"><div class="group-head"><button class="group-toggle" data-toggle-group>'+esc(title)+'</button><span class="group-count">'+items.length+'</span><button class="group-select" data-select-group="'+esc(title)+'" data-group-kind="'+kind+'">Select show</button></div><div class="group-body" hidden>'+content+'</div></section>';
     }).join("");
   }
@@ -150,7 +150,7 @@
   $("#clear-selection").addEventListener("click",()=>{selected.clear();updateSelection();});
   $("#copy-selection").addEventListener("click",async()=>{
     const sections=["audio","video"].map(kind=>{
-      const rows=[...selected.values()].filter(r=>(kind==="video")===isVideo(r));
+      const rows=records.filter(r=>selected.has(r._id)&&(kind==="video")===isVideo(r));
       const lines=rows.map(r=>{
         const parts=[showName(r),r.production,r.date,r.master];
         if(kind==="video") parts.push(r.type,r.size);
