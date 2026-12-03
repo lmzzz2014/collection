@@ -137,7 +137,7 @@
       if (!meta) continue;
 
       const record = Object.assign(
-        {_id:"paragraph-"+i,kind,show:currentShow,concertTitle:currentShow === "Concert" ? currentConcert : "",concertDisplayTitle:currentShow === "Concert" ? currentConcertTitle : ""},
+        {_id:"paragraph-"+i,kind,show:currentShow,isConcert:currentShow === "Concert",concertTitle:currentShow === "Concert" ? (currentConcertTitle || currentConcert) : "",concertHeading:currentShow === "Concert" ? currentConcert : ""},
         meta,
         {cast:"",notes:"",mynotes:"",gift:"",nft:""}
       );
