@@ -28,29 +28,28 @@
     return '<div class="record-details" hidden>'+lines+(tags.length?'<div class="tags">'+tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join("")+'</div>':"")+'</div>';
   }
   function recordHTML(r) {
-    const title=r.concertTitle?(r.production||"Concert recording"):showName(r);
-    const meta=(r.concertTitle?[r.date,r.master]:[r.production,r.date,r.master]).filter(Boolean).join(" · ");
+    const title=showName(r);
+    const meta=[r.production,r.date,r.master].filter(Boolean).join(" · ");
     const checked=selected.has(r._id)?"checked":"";
     return '<article class="record"><div class="record-row"><input class="record-check" type="checkbox" data-select="'+esc(r._id)+'" '+checked+'><button class="record-main" data-open-record><span class="record-title">'+esc(title)+'</span><span class="record-sub">'+esc(meta)+'</span></button><button class="record-open" data-open-record aria-label="Show details">⌄</button></div>'+detailHTML(r)+'</article>';
   }
   function concertGroupsHTML(items) {
-    const groups = new Map();
-    items.forEach(r => {
-      const name = r.concertTitle || "Other concerts";
-      if(!groups.has(name)) groups.set(name,[]);
-      groups.get(name).push(r);
-    });
-    return [...groups.entries()].map(([name,rows])=>
-      '<section class="concert-group"><div class="concert-head"><button class="concert-toggle" data-toggle-concert>'+esc(name)+'</button><span class="concert-count">'+rows.length+'</span></div><div class="concert-body" hidden>'+rows.map(recordHTML).join("")+'</div></section>'
-    ).join("");
+    return groupByTitle(items).map(([title,rows])=>{
+      const kind = isVideo(rows[0]) ? "video" : "audio";
+      return '<section class="concert-group"><div class="concert-head"><button class="concert-toggle" data-toggle-concert>'+esc(title)+'</button><span class="concert-count">'+rows.length+'</span><button class="group-select" data-select-group="'+esc(title)+'" data-group-kind="'+kind+'">Select show</button></div><div class="concert-body" hidden>'+rows.map(recordHTML).join("")+'</div></section>';
+    }).join("");
   }
-  function listHTML(list) {
+  function listHTML(list, keepConcertGroup=false) {
     if(!list.length) return '<div class="empty">No recordings found.</div>';
-    return groupByTitle(list).map(([title,items])=>{
+    const concerts = keepConcertGroup ? list.filter(r=>r.isConcert) : [];
+    const regular = keepConcertGroup ? list.filter(r=>!r.isConcert) : list;
+    const concertGroup = concerts.length ? '<section class="group concert-container"><div class="group-head"><button class="group-toggle" data-toggle-group>Concert</button><span class="group-count">'+concerts.length+'</span></div><div class="group-body" hidden>'+concertGroupsHTML(concerts)+'</div></section>' : "";
+    const groups = groupByTitle(regular).map(([title,items])=>{
       const kind = isVideo(items[0]) ? "video" : "audio";
       const content = items.map(recordHTML).join("");
       return '<section class="group"><div class="group-head"><button class="group-toggle" data-toggle-group>'+esc(title)+'</button><span class="group-count">'+items.length+'</span><button class="group-select" data-select-group="'+esc(title)+'" data-group-kind="'+kind+'">Select show</button></div><div class="group-body" hidden>'+content+'</div></section>';
     }).join("");
+    return concertGroup + groups;
   }
   function updateCounts() {
     const audio=records.filter(r=>!isVideo(r)), video=records.filter(isVideo);
@@ -61,7 +60,7 @@
   }
   function renderAll() {
     const audio=records.filter(r=>!isVideo(r)), video=records.filter(isVideo);
-    $("#audio-list").innerHTML=listHTML(audio); $("#video-list").innerHTML=listHTML(video);
+    $("#audio-list").innerHTML=listHTML(audio,true); $("#video-list").innerHTML=listHTML(video);
     runSearch();
   }
   function runSearch() {
@@ -145,15 +144,14 @@
     const row=records.find(r=>r._id===input.dataset.select);if(input.checked&&row)selected.set(row._id,row);else selected.delete(input.dataset.select);updateSelection();
   });
   $("#search-input").addEventListener("input",runSearch);
-  $("#audio-search").addEventListener("input",e=>{$("#audio-list").innerHTML=listHTML(records.filter(r=>!isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())));updateSelection();});
+  $("#audio-search").addEventListener("input",e=>{$("#audio-list").innerHTML=listHTML(records.filter(r=>!isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())),true);updateSelection();});
   $("#video-search").addEventListener("input",e=>{$("#video-list").innerHTML=listHTML(records.filter(r=>isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())));updateSelection();});
   $("#clear-selection").addEventListener("click",()=>{selected.clear();updateSelection();});
   $("#copy-selection").addEventListener("click",async()=>{
     const sections=["audio","video"].map(kind=>{
       const rows=records.filter(r=>selected.has(r._id)&&(kind==="video")===isVideo(r));
       const lines=rows.map(r=>{
-        const copyTitle = r.concertDisplayTitle || showName(r);
-        const parts=[copyTitle,r.production,r.date,r.master];
+        const parts=[showName(r),r.production,r.date,r.master];
         if(kind==="video") parts.push(r.type,r.size);
         const nft=hasNftRestriction(r.nft)?" [NFT: "+(r.nft==="true"?"restricted":r.nft)+"]":"";
         return parts.filter(Boolean).join(" | ")+nft;
