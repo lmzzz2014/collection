@@ -62,6 +62,8 @@
     let kind = "audio";
     let currentShow = "";
     let currentConcert = "";
+    let currentConcertTitle = "";
+    let expectConcertTitle = false;
     let inWants = false;
 
     const isSection = value => /^(audio|videos?|concerts(?:\s*\(miscellaneous\))?)$/i.test(clean(value));
@@ -82,7 +84,11 @@
 
       if (item.showHeading) {
         if (item.tag === "h3") {
-          if (currentShow === "Concert") currentConcert = line;
+          if (currentShow === "Concert") {
+            currentConcert = line;
+            currentConcertTitle = "";
+            expectConcertTitle = true;
+          }
           continue;
         }
         if (/^videos?$/i.test(line)) {
@@ -121,10 +127,17 @@
       if (inWants || isAudioCount(line)) continue;
 
       const meta = parseMetadata(line);
+      if (currentShow === "Concert" && currentConcert && expectConcertTitle) {
+        expectConcertTitle = false;
+        if (!meta) {
+          currentConcertTitle = line.replace(/\s*\(Concerts\)\s*$/i, "").trim();
+          continue;
+        }
+      }
       if (!meta) continue;
 
       const record = Object.assign(
-        {_id:"paragraph-"+i,kind,show:currentShow,concertTitle:currentShow === "Concert" ? currentConcert : ""},
+        {_id:"paragraph-"+i,kind,show:currentShow,concertTitle:currentShow === "Concert" ? currentConcert : "",concertDisplayTitle:currentShow === "Concert" ? currentConcertTitle : ""},
         meta,
         {cast:"",notes:"",mynotes:"",gift:"",nft:""}
       );
