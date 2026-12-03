@@ -165,7 +165,7 @@
       const lines=rows.map(r=>{
         const parts=[showName(r),r.production,r.date,r.master];
         if(kind==="video") parts.push(r.type,r.size);
-        const nft=hasNftRestriction(r.nft)?" ["+(r.nft==="true"?"restricted":String(r.nft).replace(/^NFT\\s*:?[ ]*/i,""))+"]":"";
+        const nft=hasNftRestriction(r.nft)?" ["+(r.nft==="true"?"restricted":String(r.nft).replace(/^NFT\s*:?[ ]*/i,""))+"]":"";
         return parts.filter(Boolean).join(" | ")+nft;
       });
       return lines.length?"["+kind.toUpperCase()+"]\n"+lines.join("\n\n"):"";
