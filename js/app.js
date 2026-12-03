@@ -152,7 +152,8 @@
     const sections=["audio","video"].map(kind=>{
       const rows=records.filter(r=>selected.has(r._id)&&(kind==="video")===isVideo(r));
       const lines=rows.map(r=>{
-        const parts=[showName(r),r.production,r.date,r.master];
+        const copyTitle = r.concertTitle && !/\bin concert$/i.test(r.concertTitle) ? r.concertTitle + " in Concert" : showName(r);
+        const parts=[copyTitle,r.production,r.date,r.master];
         if(kind==="video") parts.push(r.type,r.size);
         const nft=hasNftRestriction(r.nft)?" [NFT: "+(r.nft==="true"?"restricted":r.nft)+"]":"";
         return parts.filter(Boolean).join(" | ")+nft;
