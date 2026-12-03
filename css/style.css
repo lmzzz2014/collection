@@ -10,3 +10,5 @@
 
 .concert-group{border-bottom:1px solid #f0ece6}.concert-group:last-child{border-bottom:0}.concert-head{display:flex;align-items:center;padding:0 16px 0 28px;background:#fbf9f5}.concert-toggle{flex:1;text-align:left;border:0;background:transparent;padding:12px 3px;font-size:13px;font-weight:600;color:var(--accent)}.concert-count{font-size:10px;color:var(--muted);padding:2px 8px;border-radius:99px;background:var(--soft)}.concert-body{border-top:1px solid #f0ece6}.selection-trigger{position:fixed;right:24px;bottom:24px;z-index:20;box-shadow:0 8px 24px #34291d20}.group-chevron{display:none}
 @media(max-width:650px){.selection-trigger{right:16px;bottom:calc(16px + env(safe-area-inset-bottom));}}
+
+.quick-names{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:28px}.quick-name-group{display:flex;flex-wrap:wrap;gap:7px 9px;width:100%}.quick-name{border:0;background:var(--soft);border-radius:7px;padding:5px 10px;color:var(--muted);font-size:12px}.quick-name:hover{background:#e5ddd3;color:var(--ink)}.quick-name-feedback{width:100%;min-height:18px;margin:2px 0 0;color:var(--green)}
