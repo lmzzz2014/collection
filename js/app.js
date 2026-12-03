@@ -17,7 +17,15 @@
     const map = new Map();
     list.forEach(r => { const key=showName(r); if(!map.has(key)) map.set(key,[]); map.get(key).push(r); });
     const sortTitle = title => title.replace(/^the\s+/i, "").trim();
+    const pinned = ["the phantom of the opera","les misérables"];
     return [...map.entries()].sort((a,b)=>{
+      const rank = title => {
+        const normalized = title.toLowerCase();
+        const index = pinned.indexOf(normalized);
+        return index < 0 ? pinned.length : index;
+      };
+      const byPinned = rank(a[0]) - rank(b[0]);
+      if (byPinned) return byPinned;
       const byMainTitle = sortTitle(a[0]).localeCompare(sortTitle(b[0]),undefined,{sensitivity:"base"});
       return byMainTitle || a[0].localeCompare(b[0],undefined,{sensitivity:"base"});
     });
@@ -157,7 +165,7 @@
       const lines=rows.map(r=>{
         const parts=[showName(r),r.production,r.date,r.master];
         if(kind==="video") parts.push(r.type,r.size);
-        const nft=hasNftRestriction(r.nft)?" [NFT: "+(r.nft==="true"?"restricted":r.nft)+"]":"";
+        const nft=hasNftRestriction(r.nft)?" ["+(r.nft==="true"?"restricted":String(r.nft).replace(/^NFT\\s*:?[ ]*/i,""))+"]":"";
         return parts.filter(Boolean).join(" | ")+nft;
       });
       return lines.length?"["+kind.toUpperCase()+"]\n"+lines.join("\n\n"):"";
