@@ -149,7 +149,11 @@
   $("#clear-selection").addEventListener("click",()=>{selected.clear();updateSelection();});
   $("#copy-selection").addEventListener("click",async()=>{
     const sections=["audio","video"].map(kind=>{
-      const rows=records.filter(r=>selected.has(r._id)&&(kind==="video")===isVideo(r));
+      const rows=records.filter(r=>selected.has(r._id)&&(kind==="video")===isVideo(r)).sort((a,b)=>{
+        const titleA=showName(a), titleB=showName(b);
+        const sortTitle=title=>title.replace(/^the\\s+/i,"").trim();
+        return sortTitle(titleA).localeCompare(sortTitle(titleB),undefined,{sensitivity:"base"}) || titleA.localeCompare(titleB,undefined,{sensitivity:"base"});
+      });
       const lines=rows.map(r=>{
         const parts=[showName(r),r.production,r.date,r.master];
         if(kind==="video") parts.push(r.type,r.size);
