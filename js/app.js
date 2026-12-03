@@ -71,12 +71,21 @@
     $("#audio-list").innerHTML=listHTML(audio,true); $("#video-list").innerHTML=listHTML(video);
     runSearch();
   }
+  const quickNameGroups = [
+    ["Rosalie Craig","Hadley Fraser","Steve Barton","Rebecca Caine","Earl Carpenter","Chumisa Dornford-May","Holly-Anne Hull","Samantha Barks","Stephanie J. Block","Kerry Ellis"],
+    ["Caissie Levy","Carrie Hope Fletcher"],
+    ["Katie Rose Clarke","Lisanne Clémence Veeneman","Rachel Zegler","Stephanie McKeon"]
+  ];
+  function renderQuickNames() {
+    $("#quick-names").innerHTML=quickNameGroups.map(group=>'<div class="quick-name-group">'+group.map(name=>'<button class="quick-name" data-copy-name="'+esc(name)+'">'+esc(name)+'</button>').join("")+'</div>').join("")+'<p id="quick-name-feedback" class="quick-name-feedback small"></p>';
+  }
   function runSearch() {
     const query=$("#search-input").value.trim().toLowerCase();
     const source=records.filter(r=>searchFilter==="all"||(searchFilter==="video"?isVideo(r):!isVideo(r)));
     const matches=query?source.filter(r=>searchable(r).toLowerCase().includes(query)):[];
     $("#search-summary").textContent=query?matches.length+" matching recordings":"";
     $("#search-results").innerHTML=query?listHTML(matches):"";
+    $("#quick-names").hidden=!!query;
   }
   function showView(name) {
     $$(".view").forEach(v=>v.classList.toggle("active",v.id===name+"-view"));
@@ -124,6 +133,11 @@
     });
   }
   document.addEventListener("click",event=>{
+    const copyName=event.target.closest("[data-copy-name]"); if(copyName){
+      const name=copyName.dataset.copyName;
+      navigator.clipboard.writeText(name).then(()=>{$("#quick-name-feedback").textContent="Copied: "+name;}).catch(()=>{$("#quick-name-feedback").textContent="Clipboard access is unavailable in this browser.";});
+      return;
+    }
     const view=event.target.closest("[data-view]"); if(view){showView(view.dataset.view);return;}
     if(event.target.closest("#refresh-button")){refresh();return;}
     if(event.target.closest("#open-selection")){$("#selection-dialog").showModal();updateSelection();return;}
@@ -172,5 +186,6 @@
     }).filter(Boolean);
     try{await navigator.clipboard.writeText(sections.join("\n\n"));$("#copy-feedback").textContent="Copied!";}catch(e){$("#copy-feedback").textContent="Clipboard access is unavailable in this browser.";}
   });
+  renderQuickNames();
   refresh();
 })();
