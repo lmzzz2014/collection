@@ -179,7 +179,7 @@
     const sections=kinds.map(kind=>{
       const rows=selectedRows.filter(r=>(kind==="video")===isVideo(r)).sort((a,b)=>{
         const titleA=showName(a), titleB=showName(b);
-        const sortTitle=title=>title.replace(/^the\\s+/i,"").trim();
+        const sortTitle=title=>title.replace(/^the\s+/i,"").trim();
         return sortTitle(titleA).localeCompare(sortTitle(titleB),undefined,{sensitivity:"base"}) || titleA.localeCompare(titleB,undefined,{sensitivity:"base"});
       });
       const lines=rows.map(r=>{
@@ -188,13 +188,13 @@
         }
         const parts=[showName(r),r.production,r.date,r.master];
         if(kind==="video") parts.push(r.type,r.size);
-        const nft=hasNftRestriction(r.nft)?" ["+(r.nft==="true"?"restricted":String(r.nft).replace(/^NFT\\s*:?[ ]*/i,""))+"]":"";
+        const nft=hasNftRestriction(r.nft)?" ["+(r.nft==="true"?"restricted":String(r.nft).replace(/^NFT\s*:?[ ]*/i,""))+"]":"";
         return parts.filter(Boolean).join(" | ")+nft;
       });
       if(!lines.length) return "";
-      return (separateKinds?"["+kind.toUpperCase()+"]\\n":"")+lines.join("\\n\\n");
+      return (separateKinds?"["+kind.toUpperCase()+"]\n":"")+lines.join("\n\n");
     }).filter(Boolean);
-    try{await navigator.clipboard.writeText(sections.join("\\n\\n"));$("#copy-feedback").textContent="Copied!";}catch(e){$("#copy-feedback").textContent="Clipboard access is unavailable in this browser.";}
+    try{await navigator.clipboard.writeText(sections.join("\n\n"));$("#copy-feedback").textContent="Copied!";}catch(e){$("#copy-feedback").textContent="Clipboard access is unavailable in this browser.";}
   });
   renderQuickNames();
   refresh();
