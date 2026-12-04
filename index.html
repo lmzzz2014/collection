@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/style.css?v=20261205">
   <script defer src="js/config.js"></script>
   <script defer src="js/data.js?v=20261203"></script>
-  <script defer src="js/app.js?v=20261206"></script>
+  <script defer src="js/app.js?v=20261207"></script>
 </head>
 <body>
   <header class="topbar">
@@ -67,6 +67,8 @@
   <dialog id="selection-dialog" class="selection-dialog">
     <div class="dialog-heading"><div></div><button class="close-button" id="close-selection" aria-label="Close">×</button></div>
     <div id="selection-items"></div>
+    <label class="copy-format-label" for="copy-format">Copy format</label>
+    <select id="copy-format" class="copy-format"><option value="full">Current format</option><option value="simple">Show - Production - Date - Master</option></select>
     <div class="dialog-actions"><button class="quiet-button" id="clear-selection">Clear all</button><button class="primary-button" id="copy-selection">Copy selection</button></div>
     <p id="copy-feedback" class="small feedback"></p>
   </dialog>
