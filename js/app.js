@@ -42,7 +42,10 @@
     else if(newInDone.has(key)) { newInDone.delete(key); newIn.add(key); }
     else { newIn.add(key); }
     saveNewIn();
-    renderAll();
+    $("[data-toggle-new-in]").forEach(button=>{
+      const item=records.find(r=>r._id===button.dataset.toggleNewIn);
+      if(item){const itemKey=newInKey(item);button.textContent=newIn.has(itemKey)?"Mark added":newInDone.has(itemKey)?"Added ✓":"＋ New In";}
+    });
     updateNewIn();
   }
   function updateNewIn() {
