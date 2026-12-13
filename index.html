@@ -7,10 +7,10 @@
   <title>i</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261205">
+  <link rel="stylesheet" href="css/style.css?v=20261214">
   <script defer src="js/config.js"></script>
   <script defer src="js/data.js?v=20261203"></script>
-  <script defer src="js/app.js?v=20261207"></script>
+  <script defer src="js/app.js?v=20261214"></script>
 </head>
 <body>
   <header class="topbar">
@@ -51,7 +51,7 @@
 
     <section id="audio-view" class="view">
       <div class="page-title"><div><h1>Audio</h1><p class="muted" id="audio-subtitle">Loading recordings…</p></div><button class="quiet-button" data-view="home">← Home</button></div>
-      <div class="toolbar"><input class="section-search" id="audio-search" type="search" placeholder="Search audio…"><button class="quiet-button" data-expand="audio">Expand all groups</button><button class="quiet-button" data-select-all="audio">Select all</button></div>
+      <div class="toolbar"><input class="section-search" id="audio-search" type="search" placeholder="Search audio…"><button class="quiet-button" id="open-new-in">New In <span id="new-in-count">0</span></button><button class="quiet-button" data-expand="audio">Expand all groups</button><button class="quiet-button" data-select-all="audio">Select all</button></div>
       <div id="audio-list" class="group-list"></div>
     </section>
 
@@ -73,6 +73,12 @@
     <p id="copy-feedback" class="small feedback"></p>
   </dialog>
 
-  
+  <dialog id="new-in-dialog" class="selection-dialog new-in-dialog">
+    <div class="dialog-heading"><h2>New In</h2><button class="close-button" id="close-new-in" aria-label="Close">×</button></div>
+    <div id="new-in-items"></div>
+    <div class="dialog-actions"><button class="quiet-button" id="clear-new-in">Clear New In</button><button class="primary-button" id="copy-new-in">Copy New In</button></div>
+    <p id="new-in-feedback" class="small feedback"></p>
+  </dialog>
+
 </body>
 </html>
