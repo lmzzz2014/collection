@@ -3,8 +3,12 @@
   const $$ = selector => [...document.querySelectorAll(selector)];
   let records = [], selected = new Map(), searchFilter = "all";
   const newInStorageKey = "collection-new-in-audio-v1";
-  let newIn = new Set();
+  const newInKnownKey = "collection-new-in-audio-known-v1";
+  const newInDoneKey = "collection-new-in-audio-done-v1";
+  let newIn = new Set(), newInKnown = new Set(), newInDone = new Set();
   try { newIn = new Set(JSON.parse(localStorage.getItem(newInStorageKey) || "[]")); } catch (error) {}
+  try { newInKnown = new Set(JSON.parse(localStorage.getItem(newInKnownKey) || "[]")); } catch (error) {}
+  try { newInDone = new Set(JSON.parse(localStorage.getItem(newInDoneKey) || "[]")); } catch (error) {}
   const fields = [["Production","production"],["Date","date"],["Master","master"],["Cast","cast"],["Notes","notes"],["My Notes","mynotes"]];
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const truthy = value => /^(true|yes|y|✓)$/i.test(String(value || "").trim());
@@ -16,11 +20,35 @@
   const showName = r => r.concertTitle || r.show || "Untitled recording";
   const searchable = r => Object.values(r).join(" ").toLowerCase();
   const newInKey = r => JSON.stringify([showName(r),r.production,r.date,r.master,r.tracking,r.type,r.size].map(value=>String(value || "").trim()));
-  function saveNewIn() { try { localStorage.setItem(newInStorageKey,JSON.stringify([...newIn])); } catch (error) {} }
+  function saveNewIn() {
+    try {
+      localStorage.setItem(newInStorageKey,JSON.stringify([...newIn]));
+      localStorage.setItem(newInKnownKey,JSON.stringify([...newInKnown]));
+      localStorage.setItem(newInDoneKey,JSON.stringify([...newInDone]));
+    } catch (error) {}
+  }
+  function findNewAudio() {
+    const audio=records.filter(r=>!isVideo(r));
+    audio.forEach(r=>{
+      const key=newInKey(r);
+      if(!newInKnown.has(key)&&!newInDone.has(key)) newIn.add(key);
+      newInKnown.add(key);
+    });
+    saveNewIn();
+  }
+  function markNewInAdded(row) {
+    const key=newInKey(row);
+    if(newIn.has(key)) { newIn.delete(key); newInDone.add(key); }
+    else if(newInDone.has(key)) { newInDone.delete(key); newIn.add(key); }
+    else { newIn.add(key); }
+    saveNewIn();
+    renderAll();
+    updateNewIn();
+  }
   function updateNewIn() {
     const rows=records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))).sort((a,b)=>showName(a).localeCompare(showName(b),undefined,{sensitivity:"base"}));
     $("#new-in-count").textContent=rows.length;
-    $("#new-in-items").innerHTML=rows.length?rows.map(r=>'<div class="selected-item"><span>'+esc(showName(r))+' — '+esc([r.production,r.date,r.master].filter(Boolean).join(" · "))+'</span><button data-remove-new-in="'+esc(r._id)+'">Remove</button></div>').join(""):'<div class="empty">No new audio recordings marked.</div>';
+    $("#new-in-items").innerHTML=rows.length?rows.map(r=>'<div class="selected-item"><span>'+esc(showName(r))+' — '+esc([r.production,r.date,r.master].filter(Boolean).join(" · "))+'</span><button data-mark-added="'+esc(r._id)+'">Added to list ✓</button></div>').join(""):'<div class="empty">All audio recordings have been added to your list.</div>';
   }
   function status(message, state="") { const el=$("#source-status"); el.className="source-status "+state; el.innerHTML="<i></i>"+esc(message); }
   function groupByTitle(list) {
@@ -49,8 +77,10 @@
     const title=showName(r);
     const meta=[r.production,r.date,r.master].filter(Boolean).join(" · ");
     const checked=selected.has(r._id)?"checked":"";
-    const marked=!isVideo(r)&&newIn.has(newInKey(r));
-    const newInButton=!isVideo(r)?'<button class="new-in-toggle" data-toggle-new-in="'+esc(r._id)+'">'+(marked?"New In ✓":"＋ New In")+'</button>':"";
+    const key=newInKey(r);
+    const marked=!isVideo(r)&&newIn.has(key);
+    const added=!isVideo(r)&&newInDone.has(key);
+    const newInButton=!isVideo(r)?'<button class="new-in-toggle" data-toggle-new-in="'+esc(r._id)+'">'+(marked?"Mark added":added?"Added ✓":"＋ New In")+"</button>":"";
     return '<article class="record"><div class="record-row"><input class="record-check" type="checkbox" data-select="'+esc(r._id)+'" '+checked+'><button class="record-main" data-open-record><span class="record-title">'+esc(title)+'</span><span class="record-sub">'+esc(meta)+'</span></button>'+newInButton+'<button class="record-open" data-open-record aria-label="Show details">⌄</button></div>'+detailHTML(r)+'</article>';
   }
   function concertGroupsHTML(items) {
@@ -109,6 +139,7 @@
     try {
       const result=await window.GZYLZ_DATA.load();
       records=result.records;
+      findNewAudio();
       updateCounts(); renderAll(); updateSelection(); updateNewIn();
       status("List loaded", "ok");
       $("#updated-at").textContent="Fetched "+result.loadedAt.toLocaleString();
@@ -156,16 +187,11 @@
     if(event.target.closest("#close-selection")){$("#selection-dialog").close();return;}
     if(event.target.closest("#open-new-in")){$("#new-in-dialog").showModal();updateNewIn();return;}
     if(event.target.closest("#close-new-in")){$("#new-in-dialog").close();return;}
-    const toggleNewIn=event.target.closest("[data-toggle-new-in]");
+    const toggleNewIn=event.target.closest("[data-toggle-new-in], [data-mark-added]");
     if(toggleNewIn){
-      const row=records.find(r=>r._id===toggleNewIn.dataset.toggleNewIn);
-      if(row){const key=newInKey(row);if(newIn.has(key))newIn.delete(key);else newIn.add(key);saveNewIn();toggleNewIn.textContent=newIn.has(key)?"New In ✓":"＋ New In";updateNewIn();}
-      return;
-    }
-    const removeNewIn=event.target.closest("[data-remove-new-in]");
-    if(removeNewIn){
-      const row=records.find(r=>r._id===removeNewIn.dataset.removeNewIn);
-      if(row){newIn.delete(newInKey(row));saveNewIn();updateNewIn();$("[data-toggle-new-in]").filter(button=>button.dataset.toggleNewIn===row._id).forEach(button=>button.textContent="＋ New In");}
+      const id=toggleNewIn.dataset.toggleNewIn||toggleNewIn.dataset.markAdded;
+      const row=records.find(r=>r._id===id);
+      if(row) markNewInAdded(row);
       return;
     }
     const remove=event.target.closest("[data-remove]");if(remove){selected.delete(remove.dataset.remove);updateSelection();return;}
@@ -195,7 +221,6 @@
   $("#audio-search").addEventListener("input",e=>{$("#audio-list").innerHTML=listHTML(records.filter(r=>!isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())),true);updateSelection();});
   $("#video-search").addEventListener("input",e=>{$("#video-list").innerHTML=listHTML(records.filter(r=>isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())));updateSelection();});
   $("#clear-selection").addEventListener("click",()=>{selected.clear();updateSelection();});
-  $("#clear-new-in").addEventListener("click",()=>{newIn.clear();saveNewIn();updateNewIn();$("[data-toggle-new-in]").forEach(button=>button.textContent="＋ New In");});
   $("#copy-new-in").addEventListener("click",async()=>{
     const rows=records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))).sort((a,b)=>showName(a).localeCompare(showName(b),undefined,{sensitivity:"base"}));
     const lines=rows.map(r=>[showName(r),r.production,r.date,r.master].filter(Boolean).join(" - "));
