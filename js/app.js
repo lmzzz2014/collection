@@ -51,7 +51,7 @@
   function updateNewIn() {
     const rows=records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))).sort((a,b)=>showName(a).localeCompare(showName(b),undefined,{sensitivity:"base"}));
     $("#new-in-count").textContent=rows.length;
-    $("#new-in-items").innerHTML=rows.length?rows.map(r=>'<div class="selected-item"><span>'+esc(showName(r))+' — '+esc([r.production,r.date,r.master].filter(Boolean).join(" · "))+'</span><button data-mark-added="'+esc(r._id)+'">Added to list ✓</button></div>').join(""):'<div class="empty">All audio recordings have been added to your list.</div>';
+    $("#new-in-items").innerHTML=rows.length?rows.map(r=>'<div class="selected-item"><span>'+esc(showName(r))+' — '+esc([r.production,r.date,r.master].filter(Boolean).join(" · "))+'</span><button data-mark-added="'+esc(r._id)+'">Mark as added ✓</button></div>').join(""):'<div class="empty">All audio recordings have been added to your list.</div>';
   }
   function status(message, state="") { const el=$("#source-status"); el.className="source-status "+state; el.innerHTML="<i></i>"+esc(message); }
   function groupByTitle(list) {
