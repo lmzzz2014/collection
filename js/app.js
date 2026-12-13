@@ -2,6 +2,9 @@
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
   let records = [], selected = new Map(), searchFilter = "all";
+  const newInStorageKey = "collection-new-in-audio-v1";
+  let newIn = new Set();
+  try { newIn = new Set(JSON.parse(localStorage.getItem(newInStorageKey) || "[]")); } catch (error) {}
   const fields = [["Production","production"],["Date","date"],["Master","master"],["Cast","cast"],["Notes","notes"],["My Notes","mynotes"]];
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const truthy = value => /^(true|yes|y|✓)$/i.test(String(value || "").trim());
@@ -12,6 +15,13 @@
   const isVideo = r => r.kind === "video";
   const showName = r => r.concertTitle || r.show || "Untitled recording";
   const searchable = r => Object.values(r).join(" ").toLowerCase();
+  const newInKey = r => JSON.stringify([showName(r),r.production,r.date,r.master,r.tracking,r.type,r.size].map(value=>String(value || "").trim()));
+  function saveNewIn() { try { localStorage.setItem(newInStorageKey,JSON.stringify([...newIn])); } catch (error) {} }
+  function updateNewIn() {
+    const rows=records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))).sort((a,b)=>showName(a).localeCompare(showName(b),undefined,{sensitivity:"base"}));
+    $("#new-in-count").textContent=rows.length;
+    $("#new-in-items").innerHTML=rows.length?rows.map(r=>'<div class="selected-item"><span>'+esc(showName(r))+' — '+esc([r.production,r.date,r.master].filter(Boolean).join(" · "))+'</span><button data-remove-new-in="'+esc(r._id)+'">Remove</button></div>').join(""):'<div class="empty">No new audio recordings marked.</div>';
+  }
   function status(message, state="") { const el=$("#source-status"); el.className="source-status "+state; el.innerHTML="<i></i>"+esc(message); }
   function groupByTitle(list) {
     const map = new Map();
@@ -39,7 +49,9 @@
     const title=showName(r);
     const meta=[r.production,r.date,r.master].filter(Boolean).join(" · ");
     const checked=selected.has(r._id)?"checked":"";
-    return '<article class="record"><div class="record-row"><input class="record-check" type="checkbox" data-select="'+esc(r._id)+'" '+checked+'><button class="record-main" data-open-record><span class="record-title">'+esc(title)+'</span><span class="record-sub">'+esc(meta)+'</span></button><button class="record-open" data-open-record aria-label="Show details">⌄</button></div>'+detailHTML(r)+'</article>';
+    const marked=!isVideo(r)&&newIn.has(newInKey(r));
+    const newInButton=!isVideo(r)?'<button class="new-in-toggle" data-toggle-new-in="'+esc(r._id)+'">'+(marked?"New In ✓":"＋ New In")+'</button>':"";
+    return '<article class="record"><div class="record-row"><input class="record-check" type="checkbox" data-select="'+esc(r._id)+'" '+checked+'><button class="record-main" data-open-record><span class="record-title">'+esc(title)+'</span><span class="record-sub">'+esc(meta)+'</span></button>'+newInButton+'<button class="record-open" data-open-record aria-label="Show details">⌄</button></div>'+detailHTML(r)+'</article>';
   }
   function concertGroupsHTML(items) {
     return groupByTitle(items).map(([title,rows])=>{
@@ -97,7 +109,7 @@
     try {
       const result=await window.GZYLZ_DATA.load();
       records=result.records;
-      updateCounts(); renderAll(); updateSelection();
+      updateCounts(); renderAll(); updateSelection(); updateNewIn();
       status("List loaded", "ok");
       $("#updated-at").textContent="Fetched "+result.loadedAt.toLocaleString();
     } catch(error) {
@@ -142,6 +154,20 @@
     if(event.target.closest("#refresh-button")){refresh();return;}
     if(event.target.closest("#open-selection")){$("#selection-dialog").showModal();updateSelection();return;}
     if(event.target.closest("#close-selection")){$("#selection-dialog").close();return;}
+    if(event.target.closest("#open-new-in")){$("#new-in-dialog").showModal();updateNewIn();return;}
+    if(event.target.closest("#close-new-in")){$("#new-in-dialog").close();return;}
+    const toggleNewIn=event.target.closest("[data-toggle-new-in]");
+    if(toggleNewIn){
+      const row=records.find(r=>r._id===toggleNewIn.dataset.toggleNewIn);
+      if(row){const key=newInKey(row);if(newIn.has(key))newIn.delete(key);else newIn.add(key);saveNewIn();toggleNewIn.textContent=newIn.has(key)?"New In ✓":"＋ New In";updateNewIn();}
+      return;
+    }
+    const removeNewIn=event.target.closest("[data-remove-new-in]");
+    if(removeNewIn){
+      const row=records.find(r=>r._id===removeNewIn.dataset.removeNewIn);
+      if(row){newIn.delete(newInKey(row));saveNewIn();updateNewIn();$("[data-toggle-new-in]").filter(button=>button.dataset.toggleNewIn===row._id).forEach(button=>button.textContent="＋ New In");}
+      return;
+    }
     const remove=event.target.closest("[data-remove]");if(remove){selected.delete(remove.dataset.remove);updateSelection();return;}
     const concert=event.target.closest("[data-toggle-concert]");if(concert){const section=concert.closest(".concert-group");const body=section.querySelector(".concert-body");body.hidden=!body.hidden;section.classList.toggle("open",!body.hidden);return;}
     const group=event.target.closest("[data-toggle-group]");if(group){const section=group.closest(".group");const body=section.querySelector(".group-body");body.hidden=!body.hidden;section.classList.toggle("open",!body.hidden);return;}
@@ -169,6 +195,12 @@
   $("#audio-search").addEventListener("input",e=>{$("#audio-list").innerHTML=listHTML(records.filter(r=>!isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())),true);updateSelection();});
   $("#video-search").addEventListener("input",e=>{$("#video-list").innerHTML=listHTML(records.filter(r=>isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())));updateSelection();});
   $("#clear-selection").addEventListener("click",()=>{selected.clear();updateSelection();});
+  $("#clear-new-in").addEventListener("click",()=>{newIn.clear();saveNewIn();updateNewIn();$("[data-toggle-new-in]").forEach(button=>button.textContent="＋ New In");});
+  $("#copy-new-in").addEventListener("click",async()=>{
+    const rows=records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))).sort((a,b)=>showName(a).localeCompare(showName(b),undefined,{sensitivity:"base"}));
+    const lines=rows.map(r=>[showName(r),r.production,r.date,r.master].filter(Boolean).join(" - "));
+    try{await navigator.clipboard.writeText(lines.join("\n"));$("#new-in-feedback").textContent="Copied "+lines.length+" recordings!";}catch(error){$("#new-in-feedback").textContent="Clipboard access is unavailable in this browser.";}
+  });
   $("#copy-selection").addEventListener("click",async()=>{
     const kinds=["audio","video"];
     const selectedRows=records.filter(r=>selected.has(r._id));
