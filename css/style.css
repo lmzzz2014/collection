@@ -17,3 +17,5 @@
 
 .new-in-toggle{flex:none;border:0;background:transparent;color:var(--accent);font-size:10px;padding:5px 2px;white-space:nowrap}.new-in-toggle:hover{color:var(--green)}.new-in-dialog #new-in-items{margin-top:20px;max-height:50vh;overflow:auto}
 @media(max-width:650px){.new-in-toggle{font-size:9px;padding:5px 0}.new-in-dialog{padding:20px}}
+
+.new-in-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}.new-in-actions button{white-space:nowrap}.new-in-actions button:first-child{color:var(--ink)}
