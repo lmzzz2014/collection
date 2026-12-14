@@ -51,7 +51,7 @@
   function updateNewIn() {
     const rows=records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))).sort((a,b)=>showName(a).localeCompare(showName(b),undefined,{sensitivity:"base"}));
     $("#new-in-count").textContent=rows.length;
-    $("#new-in-items").innerHTML=rows.length?rows.map(r=>'<div class="selected-item"><span>'+esc(showName(r))+' — '+esc([r.production,r.date,r.master].filter(Boolean).join(" · "))+'</span><button data-mark-added="'+esc(r._id)+'">Mark as added ✓</button></div>').join(""):'<div class="empty">All audio recordings have been added to your list.</div>';
+    $("#new-in-items").innerHTML=rows.length?rows.map(r=>'<div class="selected-item"><span>'+esc(showName(r))+' — '+esc([r.date,r.production,r.master].filter(Boolean).join(" · "))+'</span><div class="new-in-actions"><button data-copy-new-in="'+esc(r._id)+'">Copy</button><button data-mark-added="'+esc(r._id)+'">Added ✓</button></div></div>').join(""):'<div class="empty">All audio recordings have been added to your list.</div>';
   }
   function status(message, state="") { const el=$("#source-status"); el.className="source-status "+state; el.innerHTML="<i></i>"+esc(message); }
   function groupByTitle(list) {
@@ -224,10 +224,13 @@
   $("#audio-search").addEventListener("input",e=>{$("#audio-list").innerHTML=listHTML(records.filter(r=>!isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())),true);updateSelection();});
   $("#video-search").addEventListener("input",e=>{$("#video-list").innerHTML=listHTML(records.filter(r=>isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())));updateSelection();});
   $("#clear-selection").addEventListener("click",()=>{selected.clear();updateSelection();});
-  $("#copy-new-in").addEventListener("click",async()=>{
-    const rows=records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))).sort((a,b)=>showName(a).localeCompare(showName(b),undefined,{sensitivity:"base"}));
-    const lines=rows.map(r=>[showName(r),r.production,r.date,r.master].filter(Boolean).join(" - "));
-    try{await navigator.clipboard.writeText(lines.join("\n"));$("#new-in-feedback").textContent="Copied "+lines.length+" recordings!";}catch(error){$("#new-in-feedback").textContent="Clipboard access is unavailable in this browser.";}
+  document.addEventListener("click",async event=>{
+    const copyButton=event.target.closest("[data-copy-new-in]");
+    if(!copyButton)return;
+    const row=records.find(r=>r._id===copyButton.dataset.copyNewIn);
+    if(!row)return;
+    const line=[showName(row),row.date,row.production,row.master].filter(Boolean).join(" - ");
+    try{await navigator.clipboard.writeText(line);$("#new-in-feedback").textContent="Copied!";}catch(error){$("#new-in-feedback").textContent="Clipboard access is unavailable in this browser.";}
   });
   $("#copy-selection").addEventListener("click",async()=>{
     const kinds=["audio","video"];
