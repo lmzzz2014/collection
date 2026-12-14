@@ -5,7 +5,7 @@
   const newInStorageKey = "collection-new-in-audio-v1";
   const newInKnownKey = "collection-new-in-audio-known-v1";
   const newInDoneKey = "collection-new-in-audio-done-v1";
-  let newIn = new Set(), newInKnown = new Set(), newInDone = new Set();
+  let newIn = new Set(), newInKnown = new Set(), newInDone = new Set(), selectedNewIn = new Set();
   try { newIn = new Set(JSON.parse(localStorage.getItem(newInStorageKey) || "[]")); } catch (error) {}
   try { newInKnown = new Set(JSON.parse(localStorage.getItem(newInKnownKey) || "[]")); } catch (error) {}
   try { newInDone = new Set(JSON.parse(localStorage.getItem(newInDoneKey) || "[]")); } catch (error) {}
@@ -50,8 +50,14 @@
   }
   function updateNewIn() {
     const rows=records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))).sort((a,b)=>showName(a).localeCompare(showName(b),undefined,{sensitivity:"base"}));
+    const rowIds=new Set(rows.map(r=>r._id));
+    selectedNewIn=new Set([...selectedNewIn].filter(id=>rowIds.has(id)));
     $("#new-in-count").textContent=rows.length;
-    $("#new-in-items").innerHTML=rows.length?rows.map(r=>'<div class="selected-item"><span>'+esc(showName(r))+' — '+esc([r.date,r.production,r.master].filter(Boolean).join(" · "))+'</span><div class="new-in-actions"><button data-copy-new-in="'+esc(r._id)+'">Copy</button><button data-mark-added="'+esc(r._id)+'">Added ✓</button></div></div>').join(""):'<div class="empty">All audio recordings have been added to your list.</div>';
+    $("#select-all-new-in").textContent=rows.length&&rows.every(r=>selectedNewIn.has(r._id))?"Clear selection":"Select all";
+    $("#copy-selected-new-in").disabled=selectedNewIn.size===0;
+    $("#copy-all-new-in").disabled=rows.length===0;
+    $("#mark-all-new-in").disabled=rows.length===0;
+    $("#new-in-items").innerHTML=rows.length?rows.map(r=>'<div class="selected-item new-in-item"><input class="new-in-check" type="checkbox" data-new-in-select="'+esc(r._id)+'" '+(selectedNewIn.has(r._id)?"checked":"")+'><span>'+esc(showName(r))+' — '+esc([r.date,r.production,r.master].filter(Boolean).join(" · "))+'</span><div class="new-in-actions"><button data-copy-new-in="'+esc(r._id)+'">Copy</button><button data-mark-added="'+esc(r._id)+'">Added ✓</button></div></div>').join(""):'<div class="empty">All audio recordings have been added to your list.</div>';
   }
   function status(message, state="") { const el=$("#source-status"); el.className="source-status "+state; el.innerHTML="<i></i>"+esc(message); }
   function groupByTitle(list) {
@@ -190,6 +196,23 @@
     if(event.target.closest("#close-selection")){$("#selection-dialog").close();return;}
     if(event.target.closest("#open-new-in")){$("#new-in-dialog").showModal();updateNewIn();return;}
     if(event.target.closest("#close-new-in")){$("#new-in-dialog").close();return;}
+    if(event.target.closest("#select-all-new-in")){
+      const rows=records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r)));
+      if(rows.length&&rows.every(r=>selectedNewIn.has(r._id))) selectedNewIn.clear();
+      else rows.forEach(r=>selectedNewIn.add(r._id));
+      updateNewIn();return;
+    }
+    if(event.target.closest("#copy-selected-new-in")){copyNewInRows(records.filter(r=>selectedNewIn.has(r._id)));return;}
+    if(event.target.closest("#copy-all-new-in")){copyNewInRows(records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))));return;}
+    if(event.target.closest("#mark-all-new-in")){
+      records.filter(r=>!isVideo(r)&&newIn.has(newInKey(r))).forEach(r=>{const key=newInKey(r);newIn.delete(key);newInDone.add(key);});
+      selectedNewIn.clear();saveNewIn();
+      document.querySelectorAll("[data-toggle-new-in]").forEach(button=>{
+        const item=records.find(r=>r._id===button.dataset.toggleNewIn);
+        if(item){const key=newInKey(item);button.textContent=newIn.has(key)?"Mark added":newInDone.has(key)?"Added ✓":"＋ New In";}
+      });
+      updateNewIn();$("#new-in-feedback").textContent="All marked as added.";return;
+    }
     const toggleNewIn=event.target.closest("[data-toggle-new-in], [data-mark-added]");
     if(toggleNewIn){
       const id=toggleNewIn.dataset.toggleNewIn||toggleNewIn.dataset.markAdded;
@@ -217,6 +240,8 @@
     const chip=event.target.closest("[data-filter]");if(chip){searchFilter=chip.dataset.filter;$$("[data-filter]").forEach(c=>c.classList.toggle("active",c===chip));runSearch();}
   });
   document.addEventListener("change",event=>{
+    const newInInput=event.target.closest("[data-new-in-select]");
+    if(newInInput){if(newInInput.checked)selectedNewIn.add(newInInput.dataset.newInSelect);else selectedNewIn.delete(newInInput.dataset.newInSelect);updateNewIn();return;}
     const input=event.target.closest("[data-select]");if(!input)return;
     const row=records.find(r=>r._id===input.dataset.select);if(input.checked&&row)selected.set(row._id,row);else selected.delete(input.dataset.select);updateSelection();
   });
@@ -224,13 +249,18 @@
   $("#audio-search").addEventListener("input",e=>{$("#audio-list").innerHTML=listHTML(records.filter(r=>!isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())),true);updateSelection();});
   $("#video-search").addEventListener("input",e=>{$("#video-list").innerHTML=listHTML(records.filter(r=>isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())));updateSelection();});
   $("#clear-selection").addEventListener("click",()=>{selected.clear();updateSelection();});
+  async function copyNewInRows(rows) {
+    const text=rows.map(r=>[showName(r),r.date,r.production,r.master].filter(Boolean).join(" - ")).join("\n");
+    if(!text){$("#new-in-feedback").textContent="No recordings to copy.";return;}
+    try{await navigator.clipboard.writeText(text);$("#new-in-feedback").textContent="Copied "+rows.length+" recording(s)!";}
+    catch(error){$("#new-in-feedback").textContent="Clipboard access is unavailable in this browser.";}
+  }
   document.addEventListener("click",async event=>{
     const copyButton=event.target.closest("[data-copy-new-in]");
     if(!copyButton)return;
     const row=records.find(r=>r._id===copyButton.dataset.copyNewIn);
     if(!row)return;
-    const line=[showName(row),row.date,row.production,row.master].filter(Boolean).join(" - ");
-    try{await navigator.clipboard.writeText(line);$("#new-in-feedback").textContent="Copied!";}catch(error){$("#new-in-feedback").textContent="Clipboard access is unavailable in this browser.";}
+    await copyNewInRows([row]);
   });
   $("#copy-selection").addEventListener("click",async()=>{
     const kinds=["audio","video"];
