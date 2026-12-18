@@ -250,7 +250,11 @@
   $("#video-search").addEventListener("input",e=>{$("#video-list").innerHTML=listHTML(records.filter(r=>isVideo(r)&&searchable(r).toLowerCase().includes(e.target.value.toLowerCase())));updateSelection();});
   $("#clear-selection").addEventListener("click",()=>{selected.clear();updateSelection();});
   async function copyNewInRows(rows) {
-    const text=rows.map(r=>[showName(r),r.date,r.production,r.master].filter(Boolean).join(" - ")).join("\n");
+    const text=rows.map(r=>{
+      const tracking=String(r.tracking||"").trim().toLowerCase();
+      const trackingLabel=tracking==="tracked"?"Tracked":tracking==="untracked"?"Untracked":["tracked and untracked","tracked/untracked"].includes(tracking)?"Tracked & Untracked":r.tracking;
+      return [showName(r),r.date,r.production,r.master,trackingLabel,r.size].filter(Boolean).join(" - ");
+    }).join("\n");
     if(!text){$("#new-in-feedback").textContent="No recordings to copy.";return;}
     try{await navigator.clipboard.writeText(text);$("#new-in-feedback").textContent="Copied "+rows.length+" recording(s)!";}
     catch(error){$("#new-in-feedback").textContent="Clipboard access is unavailable in this browser.";}
