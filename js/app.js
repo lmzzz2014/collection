@@ -19,6 +19,13 @@
   const isVideo = r => r.kind === "video";
   const showName = r => r.concertTitle || r.show || "Untitled recording";
   const searchable = r => Object.values(r).join(" ").toLowerCase();
+  function formatFilmTypeSize(r) {
+    const tracking=String(r.tracking||"").trim().toLowerCase();
+    const trackingLabel=tracking==="tracked"?"Tracked":tracking==="untracked"?"Untracked":["tracked and untracked","tracked/untracked"].includes(tracking)?"Tracked & Untracked":r.tracking;
+    const fileType=r.type?(trackingLabel?r.type+" ("+trackingLabel+")":r.type):trackingLabel;
+    const size=String(r.size||"").trim().replace(/(\d)\s*(MB|GB|KB|TB)\b/ig,"$1 $2");
+    return [fileType,size].filter(Boolean).join(" - ");
+  }
   const newInKey = r => JSON.stringify([showName(r),r.production,r.date,r.master,r.tracking,r.type,r.size].map(value=>String(value || "").trim()));
   function saveNewIn() {
     try {
@@ -90,7 +97,8 @@
     const marked=!isVideo(r)&&newIn.has(key);
     const added=!isVideo(r)&&newInDone.has(key);
     const newInButton=!isVideo(r)?'<button class="new-in-toggle" data-toggle-new-in="'+esc(r._id)+'">'+(marked?"Mark added":added?"Added ✓":"＋ New In")+"</button>":"";
-    return '<article class="record"><div class="record-row"><input class="record-check" type="checkbox" data-select="'+esc(r._id)+'" '+checked+'><button class="record-main" data-open-record><span class="record-title">'+esc(title)+'</span><span class="record-sub">'+esc(meta)+'</span></button>'+newInButton+'<button class="record-open" data-open-record aria-label="Show details">⌄</button></div>'+detailHTML(r)+'</article>';
+    const copyFilmTypeButton='<button class="copy-film-type" data-copy-film-type="'+esc(r._id)+'">Copy format</button>';
+    return '<article class="record"><div class="record-row"><input class="record-check" type="checkbox" data-select="'+esc(r._id)+'" '+checked+'><button class="record-main" data-open-record><span class="record-title">'+esc(title)+'</span><span class="record-sub">'+esc(meta)+'</span></button>'+copyFilmTypeButton+newInButton+'<button class="record-open" data-open-record aria-label="Show details">⌄</button></div>'+detailHTML(r)+'</article>';
   }
   function concertGroupsHTML(items) {
     return groupByTitle(items).map(([title,rows])=>{
@@ -185,6 +193,16 @@
     });
   }
   document.addEventListener("click",event=>{
+    const copyFilmType=event.target.closest("[data-copy-film-type]");
+    if(copyFilmType){
+      const row=records.find(r=>r._id===copyFilmType.dataset.copyFilmType);
+      if(row){
+        const text=formatFilmTypeSize(row);
+        if(text) navigator.clipboard.writeText(text).then(()=>{copyFilmType.textContent="Copied!";}).catch(()=>{copyFilmType.textContent="Unavailable";});
+        else copyFilmType.textContent="No file info";
+      }
+      return;
+    }
     const copyName=event.target.closest("[data-copy-name]"); if(copyName){
       const name=copyName.dataset.copyName;
       navigator.clipboard.writeText(name).then(()=>{$("#quick-name-feedback").textContent="Copied: "+name;}).catch(()=>{$("#quick-name-feedback").textContent="Clipboard access is unavailable in this browser.";});
@@ -280,12 +298,7 @@
         return sortTitle(titleA).localeCompare(sortTitle(titleB),undefined,{sensitivity:"base"}) || titleA.localeCompare(titleB,undefined,{sensitivity:"base"});
       });
       const lines=rows.map(r=>{
-        if(format==="film-type") {
-          const tracking=String(r.tracking||"").trim().toLowerCase();
-          const trackingLabel=tracking==="tracked"?"Tracked":tracking==="untracked"?"Untracked":["tracked and untracked","tracked/untracked"].includes(tracking)?"Tracked & Untracked":r.tracking;
-          const fileType=r.type?(trackingLabel?r.type+" ("+trackingLabel+")":r.type):trackingLabel;
-          return [fileType,r.size].filter(Boolean).join(" - ");
-        }
+        if(format==="film-type") return formatFilmTypeSize(r);
         if(format==="simple") {
           return [showName(r),r.production,r.date,r.master].filter(Boolean).join(" - ");
         }
