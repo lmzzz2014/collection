@@ -280,6 +280,11 @@
         return sortTitle(titleA).localeCompare(sortTitle(titleB),undefined,{sensitivity:"base"}) || titleA.localeCompare(titleB,undefined,{sensitivity:"base"});
       });
       const lines=rows.map(r=>{
+        if(format==="film-type") {
+          const tracking=String(r.tracking||"").trim().toLowerCase();
+          const trackingLabel=tracking==="tracked"?"Tracked":tracking==="untracked"?"Untracked":["tracked and untracked","tracked/untracked"].includes(tracking)?"Tracked & Untracked":r.tracking;
+          return [trackingLabel,r.size].filter(Boolean).join(" - ");
+        }
         if(format==="simple") {
           return [showName(r),r.production,r.date,r.master].filter(Boolean).join(" - ");
         }
