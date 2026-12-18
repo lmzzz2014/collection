@@ -283,7 +283,8 @@
         if(format==="film-type") {
           const tracking=String(r.tracking||"").trim().toLowerCase();
           const trackingLabel=tracking==="tracked"?"Tracked":tracking==="untracked"?"Untracked":["tracked and untracked","tracked/untracked"].includes(tracking)?"Tracked & Untracked":r.tracking;
-          return [trackingLabel,r.type,r.size].filter(Boolean).join(" - ");
+          const fileType=r.type?(trackingLabel?r.type+" ("+trackingLabel+")":r.type):trackingLabel;
+          return [fileType,r.size].filter(Boolean).join(" - ");
         }
         if(format==="simple") {
           return [showName(r),r.production,r.date,r.master].filter(Boolean).join(" - ");
